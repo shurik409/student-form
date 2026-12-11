@@ -13,8 +13,22 @@ const { app, BrowserWindow } = require('electron');
 const { google } = require('googleapis');
 const fetch = require('node-fetch');
 
-const creds = require('./secret2.json');
+const credentialsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+if (!credentialsPath) throw new Error('GOOGLE_APPLICATION_CREDENTIALS is required');
+const creds = JSON.parse(fs.readFileSync(credentialsPath, 'utf8'));
 const faculties = new Map();
+const outputRoot = path.resolve(__dirname, '../../Факультеты');
+
+function outputPath(...segments) {
+    for (const segment of segments) {
+        if (!segment || segment === '.' || segment === '..' ||
+            /[\x00-\x1f<>:"/\\|?*]|[. ]$/.test(segment) ||
+            /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(segment)) {
+            throw new Error('Недопустимое имя файла или папки');
+        }
+    }
+    return path.join(outputRoot, ...segments);
+}
 
 const waitFor = (ms) => new Promise(r => setTimeout(r, ms))
 
@@ -40,6 +54,7 @@ async function accessSpreadsheet(id) {
         let studentName = getName(student);
         student.faculty.forEach(fac => {
             const facName = fac.trim();
+            outputPath(facName);
             const faculty = faculties.get(facName);
 
             if (faculty){
@@ -50,21 +65,16 @@ async function accessSpreadsheet(id) {
         })
     })
 
-    await rimraf.sync(path.join(__dirname, '../../Факультеты'));
-    await mkdirp(path.join(__dirname, `../../Факультеты`))
+    rimraf.sync(outputRoot, { disableGlob: true });
+    await mkdirp(outputRoot);
 
     await Promise.all(Array.from(faculties).map(async faculty => {
-        await mkdirp(path.join(__dirname, `../../Факультеты/${faculty[0]}`))
+        await mkdirp(outputPath(faculty[0]));
 
         await Promise.all(faculty[1].map(async (student, index) =>{
-            await mkdirp(path.join(__dirname, `../../Факультеты/${faculty[0]}/`))
-            try{
-                fs.writeFile(path.join(__dirname, `../../Факультеты/${faculty[0]}/${student.indexName}.txt`), printStudent(student), function (err) {
-                    if (err) throw err;
-                });
-            } catch(err){
-                document.getElementById('error').innerHTML = err;
-            }
+            await fs.promises.writeFile(
+                outputPath(faculty[0], `${student.indexName}.txt`), printStudent(student), { flag: 'wx' }
+            );
 
             await Promise.all(student.motivationLink.map(async (link, indexLink) => {
                 await getFile(link.trim(), faculty[0], student.name, index, student.indexName, indexLink);
@@ -193,16 +203,16 @@ async function getMotivationFile(id, link, fac, studentName, index, indexName, i
     let name = await getFileName(id, `${indexName}-${indexLink + 1}`);
     if(name) {
         await waitFor(1000);
-        // await mkdirp(path.join(__dirname, `Test/${fac}`))
-        let test = fs.createWriteStream(path.join(__dirname, `../../Факультеты/${fac}/${name}`))
         try {
+            const destination = outputPath(fac, name);
             const res = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, {
                 method: 'GET',
                 headers: {
                     "authorization": `Bearer ${token.token}`
                 }
             });
-            res.body.pipe(test);
+            if (!res.ok) throw new Error(`Google Drive returned ${res.status}`);
+            await promisify(require('stream').pipeline)(res.body, fs.createWriteStream(destination, { flags: 'wx' }));
             // console.log(downloaded / motivationLinks.length * 100, '%')
         } catch (err) {
             console.log(13, err)
@@ -237,7 +247,8 @@ async function addFacultyFolder(obj) {
         try {
             await accessSpreadsheet(id);
         } catch (err) {
-            document.getElementById('error').innerHTML = err;
+            document.getElementById('error').textContent = err.message;
+            obj.disabled = false;
         }
     } else {
         console.log('err');
