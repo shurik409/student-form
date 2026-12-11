@@ -41,6 +41,9 @@
   },
   "overrides": {
     "cross-spawn@>=5 <6.0.7": "6.0.7",
-    "form-data@>=2 <2.5.4": "2.5.5"
+    "form-data@>=2 <2.5.4": "2.5.5",
+    "google-p12-pem": {
+      "node-forge": "1.4.4"
+    }
   }
 }
