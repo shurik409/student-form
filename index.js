@@ -5,7 +5,6 @@ const rimraf = require("rimraf");
 const fs = require('fs');
 
 const url = require('url');
-const creds = require('./secret2.json');
 const faculties = new Map();
 
 const { app, BrowserWindow } = require('electron');

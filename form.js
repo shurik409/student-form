@@ -13,7 +13,9 @@ const { app, BrowserWindow } = require('electron');
 const { google } = require('googleapis');
 const fetch = require('node-fetch');
 
-const creds = require('./secret2.json');
+const credentialsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+if (!credentialsPath) throw new Error('GOOGLE_APPLICATION_CREDENTIALS is required');
+const creds = JSON.parse(fs.readFileSync(credentialsPath, 'utf8'));
 const faculties = new Map();
 
 const waitFor = (ms) => new Promise(r => setTimeout(r, ms))
