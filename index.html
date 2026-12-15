@@ -5,21 +5,22 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
         <title>Student Form</title>
-        <script src="./form.js"></script>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+        <script src="./render.js" defer></script>
         <link rel="stylesheet" href="./style.css">
     </head>
     <body>
         <div class="container mt-5 text-center">
             <div class="row">
                 <div class="col-md-12">
-                    <p>Откройте доступ к папке, где лежат мотивационные письма, для почты: </P>
-                    <p>sheets-405@vk-bot-fotovelo.iam.gserviceaccount.com</p>
-                    <p>Вставьте ссылку на таблицу с включённым режимом общего просмотра</p>
+                    <p>Откройте сервисному аккаунту доступ к таблице и мотивационным письмам. </P>
+                    <p>Используйте адрес сервисного аккаунта из настроенного файла Google.</p>
+                    <p>Вставьте ссылку на таблицу Google</p>
                     <!-- <input id="link"> -->
                     <div class="input-group mb-3">
-                        <input type="text" id="link" class="form-control" placeholder="Ссылка на таблицу" aria-label="Ссылка на таблицу" aria-describedby="button-addon2">
+                        <input type="text" id="link" class="form-control" placeholder="Ссылка на таблицу" aria-label="Ссылка на таблицу" aria-describedby="startButton">
                         <div class="input-group-append">
-                            <button onclick="addFacultyFolder(this)" class="btn btn-outline-secondary" type="button" id="button-addon2 startButton">Start</button>
+                            <button class="btn btn-outline-secondary" type="button" id="startButton">Start</button>
                         </div>
                     </div>
                     <div class="progress">
@@ -34,8 +35,5 @@
                 </div>
             </div>
         </div>
-        <script>
-            require('./render.js');
-        </script>
     </body>
 </html>
